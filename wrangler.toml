@@ -1,0 +1,39 @@
+# Cloudflare Workers — DNSPod Online MCP
+# https://github.com/laplacesc/dnspod-mcp
+#
+# Deploy:
+#   npx wrangler secret put TENCENTCLOUD_SECRET_ID
+#   npx wrangler secret put TENCENTCLOUD_SECRET_KEY
+#   npx wrangler secret put OAUTH_PASSWORD      # >= 12 chars
+#   npx wrangler secret put OAUTH_JWT_SECRET    # >= 32 chars, e.g. `openssl rand -base64 48`
+#   npx wrangler deploy
+
+name = "dnspod-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-07-01"
+workers_dev = true
+
+# Optional custom domain (the zone must be on this Cloudflare account):
+# routes = [{ pattern = "mcp.example.com", custom_domain = true }]
+
+[vars]
+TENCENTCLOUD_REGION = "ap-guangzhou"
+# Any value other than "false" / empty (e.g. "true") limits every client to read-only tools, effective immediately.
+READ_ONLY = "false"
+# Destructive domain operations (such as delete_domain) stay disabled unless explicitly set to "true".
+ALLOW_DESTRUCTIVE_DOMAIN_OPS = "false"
+# Optional comma-separated browser origins allowed to call /mcp (unset = any origin; requests still need a Bearer token).
+# ALLOWED_ORIGINS = "https://grok.com"
+
+# OAuth clients, authorization codes, refresh tokens and rate limits (SQLite-backed, strongly consistent).
+[[durable_objects.bindings]]
+name = "OAUTH_STORE"
+class_name = "OAuthStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OAuthStore"]
+
+# Workers Logs: request logs and console output (errors only; no secrets or tokens are logged) are retained by Cloudflare.
+[observability]
+enabled = true

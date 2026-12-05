@@ -1,0 +1,71 @@
+{
+  "name": "dnspod-mcp",
+  "version": "1.0.0",
+  "description": "Turn Tencent DNSPod into a remote MCP server on Cloudflare Workers (OAuth 2.1 + Streamable HTTP)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --import ./test/support/hooks.mjs --test test/*.test.ts",
+    "check": "npm run typecheck && wrangler deploy --dry-run --outdir .wrangler/dry-run"
+  },
+  "keywords": [
+    "mcp",
+    "dnspod",
+    "tencent-cloud",
+    "cloudflare-workers",
+    "oauth",
+    "grok",
+    "model-context-protocol"
+  ],
+  "author": "laplacesc",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.169.1"
+  },
+  "engines": {
+    "node": "^22.15.0 || >=23.5.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "TENCENTCLOUD_SECRET_ID": {
+        "description": "腾讯云 [API 密钥](https://console.cloud.tencent.com/cam/capi) 的 SecretId。建议使用只授予 `QcloudDNSPodFullAccess`（只查询则 `QcloudDNSPodReadOnlyAccess`）的子用户。"
+      },
+      "TENCENTCLOUD_SECRET_KEY": {
+        "description": "与 SecretId 配对的 SecretKey。"
+      },
+      "OAUTH_PASSWORD": {
+        "description": "授权页密码，**至少 12 位**。连接 MCP 客户端时输入。"
+      },
+      "OAUTH_JWT_SECRET": {
+        "description": "JWT 签名密钥，**至少 32 位**，可用 `openssl rand -base64 48` 生成。更换后所有令牌失效。"
+      },
+      "OAUTH_STORE": {
+        "description": "保存 OAuth 客户端、授权码、Refresh Token 和限流计数的 SQLite Durable Object，自动创建。"
+      },
+      "TENCENTCLOUD_REGION": {
+        "description": "腾讯云 API 地域，默认 `ap-guangzhou`。"
+      },
+      "READ_ONLY": {
+        "description": "设为 `true` 时所有客户端只能使用查询工具，对已签发的令牌立即生效。"
+      },
+      "ALLOW_DESTRUCTIVE_DOMAIN_OPS": {
+        "description": "默认关闭。仅当显式设为 `true` 时开放 `delete_domain` 等高危破坏性域名操作。"
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/laplacesc/dnspod-mcp.git"
+  }
+}

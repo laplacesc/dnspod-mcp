@@ -1,12 +1,28 @@
-# DNSPod Remote MCP Server (Cloudflare Workers)
-
-English | [简体中文](README.zh-CN.md)
+# DNSPod Remote MCP Server (Cloudflare Workers) _(dnspod-mcp)_
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/laplacesc/dnspod-mcp)
+[![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg)](https://github.com/RichardLitt/standard-readme)
+
+Turn Tencent DNSPod into a remote MCP server on Cloudflare Workers (OAuth 2.1 + Streamable HTTP)
+
+English | [简体中文](README.zh.md)
 
 A personal, self-hosted remote MCP server for Tencent Cloud DNSPod, running on Cloudflare Workers. Built with TypeScript, `@modelcontextprotocol/sdk` and `zod`, with a built-in single-user OAuth 2.1 authorization server and a strongly consistent SQLite Durable Object (`OAuthStore`). It natively supports standard remote MCP clients such as Claude, Cursor and Grok.
 
-## Features
+## Table of Contents
+
+- [Background](#background)
+- [Install](#install)
+- [Usage](#usage)
+- [Environment variables and Secrets](#environment-variables-and-secrets)
+- [API](#api)
+- [Maintainers](#maintainers)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Background
+
+### Features
 
 - **Standard MCP protocol stack**: stateless Streamable HTTP transport (JSON response mode) based on `@modelcontextprotocol/sdk`, returning compact summaries and `structuredContent`, with a lean `tools/list` payload.
 - **Self-hosted OAuth 2.1 + strongly consistent storage**: dynamic client registration (with a total capacity limit), PKCE `S256`, an authorization consent page bound to a single-use CSRF nonce, RFC 8707 `resource` validation, HS256 access JWTs (1 hour), and refresh token rotation with revocation of the whole token family on replay. All state is stored in a single SQLite Durable Object.
@@ -17,7 +33,56 @@ A personal, self-hosted remote MCP server for Tencent Cloud DNSPod, running on C
   - `batch_delete_records` is limited to at most 2000 records per call and requires `confirm_count === record_ids.length`.
 - **Tencent Cloud TC3-HMAC-SHA256 signing client**: caches derived keys isolated by UTC date and secret fingerprint, with a built-in 15-second timeout and structured error pass-through.
 
-## Tools (19)
+## Install
+
+### Option 1: One-click deploy to Cloudflare
+
+Click the **Deploy to Cloudflare** button at the top of the page and fill in the 4 required secrets as prompted to complete the deployment.
+
+### Option 2: CLI deployment
+
+```bash
+git clone https://github.com/laplacesc/dnspod-mcp.git
+cd dnspod-mcp
+npm install
+
+# Write the required Secrets
+npx wrangler secret put TENCENTCLOUD_SECRET_ID
+npx wrangler secret put TENCENTCLOUD_SECRET_KEY
+npx wrangler secret put OAUTH_PASSWORD
+openssl rand -hex 32 | npx wrangler secret put OAUTH_JWT_SECRET
+
+# Deploy
+npm run deploy
+```
+
+## Usage
+
+Configure the remote MCP address as `https://<your-worker-domain>/mcp` (for example `https://dnspod-mcp.example.com/mcp`). The client discovers the OAuth 2.1 endpoints automatically through `/.well-known/oauth-protected-resource/mcp` and opens the authorization page in a browser; enter `OAUTH_PASSWORD` and, if needed, check "Allow write operations" (允许写操作) to finish connecting.
+
+### Local development and verification
+
+```bash
+cp .env.example .dev.vars   # Fill in real test credentials
+npm run typecheck           # TypeScript strict mode check
+npm test                    # Run the full unit and integration tests
+npm run dev                 # Start the local Wrangler dev server
+```
+
+## Environment variables and Secrets
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| `TENCENTCLOUD_SECRET_ID` | Yes | — | Tencent Cloud API SecretId (recommended: grant only `QcloudDNSPodFullAccess` or a read-only policy in CAM) |
+| `TENCENTCLOUD_SECRET_KEY` | Yes | — | Tencent Cloud API SecretKey |
+| `OAUTH_PASSWORD` | Yes | — | Login password for the authorization consent page (never use placeholders such as `CHANGE_ME`) |
+| `OAUTH_JWT_SECRET` | Yes | — | HS256 JWT signing key (random string of at least 32 characters; rotating it immediately invalidates all issued tokens) |
+| `READ_ONLY` | No | `"false"` | Set to `"true"` to immediately downgrade all tokens to read-only |
+| `ALLOW_DESTRUCTIVE_DOMAIN_OPS` | No | `"false"` | The `delete_domain` tool is exposed only when set to `"true"` |
+| `ALLOWED_ORIGINS` | No | `wrangler.toml` list | Browser origins allowed to call `/mcp` with an `Origin` header (comma-separated, or `"*"`) |
+| `TENCENTCLOUD_REGION` | No | empty | Optional region request header; not required by the DNSPod API |
+
+## API
 
 ### Domain management (5)
 
@@ -58,51 +123,14 @@ A personal, self-hosted remote MCP server for Tencent Cloud DNSPod, running on C
 | `list_record_types` | `mcp:read` | `DescribeRecordType` | List the record types allowed for a plan grade |
 | `list_domain_groups` | `mcp:read` | `DescribeDomainGroupList` | List the domain groups under the account |
 
-## Quick deployment
+## Maintainers
 
-### Option 1: One-click deploy to Cloudflare
+[@laplacesc](https://github.com/laplacesc)
 
-Click the **Deploy to Cloudflare** button at the top of the page and fill in the 4 required secrets as prompted to complete the deployment.
+## Contributing
 
-### Option 2: CLI deployment
+Questions are welcome in the [issues](https://github.com/laplacesc/dnspod-mcp/issues). Pull requests are accepted; please run `npm run typecheck` and `npm test` before submitting.
 
-```bash
-git clone https://github.com/laplacesc/dnspod-mcp.git
-cd dnspod-mcp
-npm install
+## License
 
-# Write the required Secrets
-npx wrangler secret put TENCENTCLOUD_SECRET_ID
-npx wrangler secret put TENCENTCLOUD_SECRET_KEY
-npx wrangler secret put OAUTH_PASSWORD
-openssl rand -hex 32 | npx wrangler secret put OAUTH_JWT_SECRET
-
-# Deploy
-npm run deploy
-```
-
-## Environment variables and Secrets
-
-| Name | Required | Default | Description |
-| --- | --- | --- | --- |
-| `TENCENTCLOUD_SECRET_ID` | Yes | — | Tencent Cloud API SecretId (recommended: grant only `QcloudDNSPodFullAccess` or a read-only policy in CAM) |
-| `TENCENTCLOUD_SECRET_KEY` | Yes | — | Tencent Cloud API SecretKey |
-| `OAUTH_PASSWORD` | Yes | — | Login password for the authorization consent page (never use placeholders such as `CHANGE_ME`) |
-| `OAUTH_JWT_SECRET` | Yes | — | HS256 JWT signing key (random string of at least 32 characters; rotating it immediately invalidates all issued tokens) |
-| `READ_ONLY` | No | `"false"` | Set to `"true"` to immediately downgrade all tokens to read-only |
-| `ALLOW_DESTRUCTIVE_DOMAIN_OPS` | No | `"false"` | The `delete_domain` tool is exposed only when set to `"true"` |
-| `ALLOWED_ORIGINS` | No | `wrangler.toml` list | Browser origins allowed to call `/mcp` with an `Origin` header (comma-separated, or `"*"`) |
-| `TENCENTCLOUD_REGION` | No | empty | Optional region request header; not required by the DNSPod API |
-
-## Connecting clients
-
-Configure the remote MCP address as `https://<your-worker-domain>/mcp` (for example `https://dnspod-mcp.example.com/mcp`). The client discovers the OAuth 2.1 endpoints automatically through `/.well-known/oauth-protected-resource/mcp` and opens the authorization page in a browser; enter `OAUTH_PASSWORD` and, if needed, check "Allow write operations" (允许写操作) to finish connecting.
-
-## Local development and verification
-
-```bash
-cp .env.example .dev.vars   # Fill in real test credentials
-npm run typecheck           # TypeScript strict mode check
-npm test                    # Run the full unit and integration tests
-npm run dev                 # Start the local Wrangler dev server
-```
+MIT © zfx-t, laplacesc — see [LICENSE](LICENSE).

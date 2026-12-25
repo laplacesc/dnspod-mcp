@@ -18,7 +18,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          title="$(node scripts/check-release-notes.mjs "$TAG")"
+          node scripts/check-release-notes.mjs "$TAG"
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
-          gh release create "$TAG" --verify-tag "${prerelease[@]}" --title "$title" --notes-file "docs/releases/$TAG.md"
+          gh release create "$TAG" --verify-tag "${prerelease[@]}" --title "$TAG" --notes-file "docs/releases/$TAG.md"

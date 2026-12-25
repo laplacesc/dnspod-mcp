@@ -21,4 +21,4 @@ jobs:
           node scripts/check-release-notes.mjs "$TAG"
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
-          gh release create "$TAG" --verify-tag "${prerelease[@]}" --title "$TAG" --notes-file "docs/releases/$TAG.md"
+          gh release create "$TAG" --verify-tag "${prerelease[@]}" --title "$TAG — $(TZ=Asia/Shanghai date +%F)" --notes-file "docs/releases/$TAG.md"

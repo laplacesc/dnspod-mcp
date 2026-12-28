@@ -18,6 +18,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          version=$(jq -r .version package.json)
+          [ "$TAG" = "v$version" ] || { echo "::error::tag $TAG does not match package.json version $version"; exit 1; }
+          grep -qF "version: \"$version\"" src/mcp/server.ts || { echo "::error::src/mcp/server.ts version is not $version"; exit 1; }
           node scripts/check-release-notes.mjs "$TAG"
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
